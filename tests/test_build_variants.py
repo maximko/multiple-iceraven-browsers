@@ -21,7 +21,7 @@ class GradleResourceTests(unittest.TestCase):
     def test_build_uses_one_worker(self) -> None:
         self.assertEqual(build_variants.GRADLE_MAX_WORKERS, 1)
 
-    def test_workflows_provide_enough_heap_for_packaging(self) -> None:
+    def test_workflows_configure_gradle_builds(self) -> None:
         root = Path(__file__).resolve().parents[1]
         workflow_paths = [
             root / ".github" / "workflows" / "build.yml",
@@ -31,8 +31,10 @@ class GradleResourceTests(unittest.TestCase):
         for path in workflow_paths:
             with self.subTest(workflow=path.name):
                 workflow = path.read_text(encoding="utf-8")
-                self.assertIn("-Xmx7g", workflow)
-                self.assertIn("-Dorg.gradle.workers.max=1", workflow)
+                build_job = workflow.split("\n  build:\n", 1)[1].split("\n  sign-and-publish:", 1)[0]
+                self.assertIn('java-version: "25"', build_job)
+                self.assertIn("-Xmx7g", build_job)
+                self.assertIn("-Dorg.gradle.workers.max=1", build_job)
 
 
 class PythonEnvironmentTests(unittest.TestCase):
